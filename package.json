@@ -1,20 +1,20 @@
 {
-  "name": "geode-search",
-  "module": "main.js",
-  "devDependencies": {
-    "@types/bun": "latest"
-  },
-  "peerDependencies": {
-    "typescript": "^7"
-  },
-  "private": true,
-  "scripts": {
-    "format": "bunx prettier . --write"
-  },
-  "type": "module",
-  "dependencies": {
-    "@types/unzipper": "^0.10.11",
-    "p-map": "^7.1.2",
-    "unzipper": "^0.12.5"
-  }
+    "name": "geode-search",
+    "module": "main.js",
+    "devDependencies": {
+        "@types/bun": "latest"
+    },
+    "peerDependencies": {
+        "typescript": "^7"
+    },
+    "private": true,
+    "scripts": {
+        "format": "bunx prettier . --write"
+    },
+    "type": "module",
+    "dependencies": {
+        "@types/unzipper": "^0.10.11",
+        "p-map": "^7.1.2",
+        "unzipper": "^0.12.5"
+    }
 }

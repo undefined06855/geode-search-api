@@ -20,7 +20,7 @@ class Match {
         this.match = {
             line: 0,
             start: 0,
-            end: 0
+            end: 0,
         };
     }
 
@@ -30,20 +30,26 @@ class Match {
      */
     addLine(type, data) {
         switch (type) {
-            case "context": {
-                this.lines[data.line_number] = data.lines.text;
-            } break;
+            case "context":
+                {
+                    this.lines[data.line_number] = data.lines.text;
+                }
+                break;
 
-            case "match": {
-                this.lines[data.line_number] = data.lines.text;
-                this.match.line = data.line_number;
-                this.match.start = data.submatches[0].start;
-                this.match.end = data.submatches[0].end;
-            } break;
+            case "match":
+                {
+                    this.lines[data.line_number] = data.lines.text;
+                    this.match.line = data.line_number;
+                    this.match.start = data.submatches[0].start;
+                    this.match.end = data.submatches[0].end;
+                }
+                break;
 
-            case "end": {
-                this.stats = data.stats;
-            } break;
+            case "end":
+                {
+                    this.stats = data.stats;
+                }
+                break;
         }
     }
 }
