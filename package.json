@@ -8,9 +8,6 @@
         "typescript": "^7"
     },
     "private": true,
-    "scripts": {
-        "format": "bunx prettier . --write"
-    },
     "type": "module",
     "dependencies": {
         "@types/unzipper": "^0.10.11",

@@ -1,4 +1,23 @@
-import { $ } from "bun";
+import * as fs from "fs/promises";
+
+/**
+ * @param {ReadableStream<Uint8Array>} stream
+ */
+async function* readLines(stream) {
+    const decoder = new TextDecoder();
+    let buffer = "";
+    for await (const chunk of stream) {
+        buffer += decoder.decode(chunk, { stream: true });
+        let idx;
+        while ((idx = buffer.indexOf("\n")) !== -1) {
+            const line = buffer.slice(0, idx);
+            buffer = buffer.slice(idx + 1);
+            if (line) yield line;
+        }
+    }
+
+    if (buffer) yield buffer;
+}
 
 let server = Bun.serve({
     routes: {
@@ -8,81 +27,100 @@ let server = Bun.serve({
         },
 
         "/api/search": async req => {
-            return new Response(
-                JSON.stringify(
-                    await (async () => {
-                        let url = new URL(req.url);
-                        let query = url.searchParams.get("query");
+            return new Response(JSON.stringify(await (async () => {
+                let url = new URL(req.url);
+                let query = url.searchParams.get("query");
 
-                        if (typeof query != "string") {
-                            return { error: "`query` parameter was not supplied or was invalid" };
+                if (typeof query != "string") {
+                    return { error: "`query` parameter was not supplied or was invalid" };
+                }
+
+                let regex = url.searchParams.get("regex") == "true";
+                let caseInsensitive = url.searchParams.get("caseInsensitive") == "true";
+                let modID = url.searchParams.get("mod") ?? "";
+                let glob = url.searchParams.get("glob") ?? "*.*";
+
+                if (modID != "" && !(await fs.readdir(`${process.env["SYNCED_MODS_DIR"]}/mods`)).includes(modID)) {
+                    return { error: `mod ${modID} not found!` }
+                }
+
+                let proc = Bun.spawn([
+                    "rg",
+                    "--json",
+                    "--context", "4",
+                    "--color", "never",
+                    "--no-heading",
+                    "--max-count", "20",
+                    "--max-filesize", "1M",
+                    "--threads", "2",
+                    "--glob", glob,
+                    caseInsensitive ? "--ignore-case" : "--case-sensitive",
+                    ...(regex ? [] : ["--fixed-strings"]),
+                    "-e", query,
+                    "--",
+                    `${process.env["SYNCED_MODS_DIR"]}/mods/${modID}`
+                ], {
+                    stdout: "pipe",
+                    stderr: "pipe",
+
+                    // quit on either request cancel or 6s (til abortsignal.any)
+                    signal: AbortSignal.any([ req.signal, AbortSignal.timeout(6000) ])
+                });
+
+                let results = [];
+                let premature = false;
+                let summary = null;
+
+                try {
+                    for await (let line of readLines(proc.stdout)) {
+                        if (line.trim() == "\n") continue;
+                        let json = JSON.parse(line);
+
+                        // strip out everything before mod id on paths
+                        if (json.data?.path?.text) {
+                            json.data.path.text = json.data.path.text.replace(`${process.env["SYNCED_MODS_DIR"]}/mods/`, "");
                         }
 
-                        let regex = url.searchParams.get("regex") == "true";
-                        let modID = url.searchParams.get("mod")?.replaceAll("..", ".") ?? "";
-                        let glob = url.searchParams.get("glob") ?? "*.*";
+                        if (json.type == "begin") {
+                            results.push([json]);
+                            continue;
+                        }
 
-                        let lines = $`
-                            rg \
-                                --json \
-                                --context 4 \
-                                --color never \
-                                --no-heading \
-                                --max-count 40 \
-                                --threads 2 \
-                                --glob ${glob} \
-                                ${regex ? "" : "-F"} ${query} \
-                                ${process.env["SYNCED_MODS_DIR"]}/mods/${modID}
-                        `
-                            .nothrow()
-                            .lines();
+                        if (json.type == "context" || json.type == "match") {
+                            results[results.length - 1]?.push(json);
+                            continue;
+                        }
 
-                        let results = [];
-                        let premature = false;
-                        let summary = null;
-                        for await (let line of lines) {
-                            let json = JSON.parse(line);
+                        if (json.type == "end") {
+                            results[results.length - 1]?.push(json);
 
-                            // strip out everything before mod id on paths
-                            if (json.data?.path?.text) {
-                                json.data.path.text = json.data.path.text.replace(
-                                    `${process.env["SYNCED_MODS_DIR"]}/mods/`,
-                                    "",
-                                );
-                            }
-
-                            if (json.type == "begin") {
-                                results.push([json]);
-                                continue;
-                            }
-
-                            if (json.type == "context" || json.type == "match") {
-                                results[results.length - 1]?.push(json);
-                                continue;
-                            }
-
-                            if (json.type == "end") {
-                                results[results.length - 1]?.push(json);
-
-                                if (results.length > 50) {
-                                    premature = true;
-                                    break;
-                                }
-
-                                continue;
-                            }
-
-                            if (json.type == "summary") {
-                                summary = json.data;
+                            if (results.length > 60) {
+                                premature = true;
                                 break;
                             }
+
+                            continue;
                         }
 
-                        return { results, premature, summary };
-                    })(),
-                ),
-                { headers: { "Content-Type": "application/json" } },
-            );
+                        if (json.type == "summary") {
+                            summary = json.data;
+                            break;
+                        }
+                    }
+                } catch(err) {
+                    premature = true;
+                } finally {
+                    proc.kill();
+                }
+
+                return {
+                    results,
+                    premature,
+                    summary,
+                    exitCode: await proc.exited,
+                    stderr: await proc.stderr.text()
+                };
+            })()), { headers: { "Content-Type": "application/json" } });
         },
     },
 
