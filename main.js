@@ -2,6 +2,41 @@ import * as fs from "fs/promises";
 import * as readline from "readline/promises";
 import * as stream from "stream";
 
+class Result {
+    /**
+     * @param {any} data
+     */
+    constructor(data) {
+        this.path = data.path.text;
+        this.lineStart = 0;
+
+        /** @type {Array<{ line: number, start: number, end: number, text: string }>} */
+        this.matches = [];
+
+        this.lines = "";
+    }
+
+    /**
+     * @param {any} data
+     */
+    addMatch(data) {
+        this.matches.push({
+            line: data.line_number,
+            start: data.submatches[0].start,
+            end: data.submatches[0].end,
+            text: data.submatches[0].match.text
+        });
+    }
+
+    /**
+     * @param {any} data
+     */
+    addLine(data) {
+        if (this.lineStart == 0) this.lineStart = data.line_number;
+        this.lines += data.lines.text;
+    }
+};
+
 let server = Bun.serve({
     routes: {
         "/api/mod/:id": async req => {
@@ -56,6 +91,7 @@ let server = Bun.serve({
                     signal: AbortSignal.any([ req.signal, AbortSignal.timeout(6000) ])
                 });
 
+                /** @type {Array<Result>} */
                 let results = [];
                 let premature = false;
                 let summary = null;
@@ -75,19 +111,22 @@ let server = Bun.serve({
                         }
 
                         if (json.type == "begin") {
-                            results.push([ json ]);
+                            results.push(new Result(json.data));
                             continue;
                         }
 
-                        if (json.type == "context" || json.type == "match") {
-                            results[results.length - 1]?.push(json);
+                        if (json.type == "context") {
+                            results[results.length - 1]?.addLine(json.data);
                             continue;
+                        }
+
+                        if (json.type == "match") {
+                            results[results.length - 1]?.addMatch(json.data);
+                            results[results.length - 1]?.addLine(json.data);
                         }
 
                         if (json.type == "end") {
-                            results[results.length - 1]?.push(json);
-
-                            if (results.length > 60) {
+                            if (results.length > 30) {
                                 premature = true;
                                 break;
                             }
@@ -119,7 +158,7 @@ let server = Bun.serve({
     },
 
     port: process.env["PORT"],
-    development: process.env["DEVELOPMENT"] == "true",
+    development: process.env["DEVELOPMENT"] == "true"
 });
 
 console.log(`Geode search server running on port ${server.port}!`);
