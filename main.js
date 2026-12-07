@@ -4,22 +4,32 @@ import * as stream from "stream";
 
 let server = Bun.serve({
     routes: {
-        "/api/search": async req => {
+        "/api/mod/:id": async req => {
             return new Response(JSON.stringify(await (async () => {
-                let url = new URL(req.url);
-                let query = url.searchParams.get("query");
-
-                if (typeof query != "string") {
-                    return { error: "`query` parameter was not supplied or was invalid" };
+                let file = Bun.file(`${process.env["SYNCED_MODS_DIR"]}/data/${req.params.id}.json`);
+                if (!await file.exists()) {
+                    return { error: `mod ${req.params.id} not found` };
                 }
 
+                let ext = Bun.file(`${process.env["SYNCED_MODS_DIR"]}/data/${req.params.id}.ext.json`);
+
+                return {
+                    ...await file.json(),
+                    ...await ext.json()
+                };
+            })()), { headers: { "Content-Type": "application/json" } });
+        },
+
+        "/api/search/:query": async req => {
+            return new Response(JSON.stringify(await (async () => {
+                let url = new URL(req.url);
                 let regex = url.searchParams.get("regex") == "true";
                 let caseInsensitive = url.searchParams.get("caseInsensitive") == "true";
                 let glob = url.searchParams.get("glob") ?? "*.*";
 
                 let modID = url.searchParams.get("mod");
                 if (modID && !(await fs.readdir(`${process.env["SYNCED_MODS_DIR"]}/mods`)).includes(modID)) {
-                    return { error: `mod ${modID} not found!` }
+                    return { error: `mod ${modID} not found` };
                 }
                 modID ??= "";
 
@@ -35,7 +45,7 @@ let server = Bun.serve({
                     "--glob", glob,
                     caseInsensitive ? "--ignore-case" : "--case-sensitive",
                     ...(regex ? [] : ["--fixed-strings"]),
-                    "-e", query,
+                    "-e", req.params.query,
                     "--",
                     `${process.env["SYNCED_MODS_DIR"]}/mods/${modID}`
                 ], {
