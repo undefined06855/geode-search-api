@@ -3,6 +3,7 @@
 An API for searching the source code of all open-source index mods. Uses ripgrep internally and just forwards the output
 along with some formatting and limiting for a [client](https://github.com/undefined06855/geode-search) to parse.
 
+## Setup
 Clone the repository and set the following environment variables:
 ```env
 PORT=8080
@@ -11,6 +12,20 @@ SYNCED_MODS_DIR=            # A directory set up by https://github.com/undefined
 ```
 
 Run `bun i` to install dependencies and `bun main` to start hosting.
+
+## Endpoints
+### GET `/api/search/:query`
+Searches mods for a certain query (obviously).
+
+URL parameters are as follows:
+| Option | Default | Description | ripgrep Flag Name
+| -----: | ------ | :----- | -----: |
+| `regex` | `true` | Whether the search should use regex | `(nothing)` or `--fixed-strings` |
+| `caseInsensitive` | `false` | Whether the search should be case-insensitive | `--ignore-case` or `--case-sensitive` |
+| `mod` | `(nothing)` | Filter by a certain mod ID | (adds this to the path of the searched directory) |
+
+### GET `/api/mod/:id`
+Gets info about a certain mod. Unlike the index API, also returns index-staff specific info (for listed mods) such as the direct download link, as well as info about where the mod was downloaded from and the main branch.
 
 ---
 
