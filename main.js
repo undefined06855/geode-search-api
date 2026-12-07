@@ -1,31 +1,9 @@
 import * as fs from "fs/promises";
-
-/**
- * @param {ReadableStream<Uint8Array>} stream
- */
-async function* readLines(stream) {
-    const decoder = new TextDecoder();
-    let buffer = "";
-    for await (const chunk of stream) {
-        buffer += decoder.decode(chunk, { stream: true });
-        let idx;
-        while ((idx = buffer.indexOf("\n")) !== -1) {
-            const line = buffer.slice(0, idx);
-            buffer = buffer.slice(idx + 1);
-            if (line) yield line;
-        }
-    }
-
-    if (buffer) yield buffer;
-}
+import * as readline from "readline/promises";
+import * as stream from "stream";
 
 let server = Bun.serve({
     routes: {
-        // TODO: wtf do i put here lol
-        "/": req => {
-            return new Response();
-        },
-
         "/api/search": async req => {
             return new Response(JSON.stringify(await (async () => {
                 let url = new URL(req.url);
@@ -37,12 +15,13 @@ let server = Bun.serve({
 
                 let regex = url.searchParams.get("regex") == "true";
                 let caseInsensitive = url.searchParams.get("caseInsensitive") == "true";
-                let modID = url.searchParams.get("mod") ?? "";
                 let glob = url.searchParams.get("glob") ?? "*.*";
 
-                if (modID != "" && !(await fs.readdir(`${process.env["SYNCED_MODS_DIR"]}/mods`)).includes(modID)) {
+                let modID = url.searchParams.get("mod");
+                if (modID && !(await fs.readdir(`${process.env["SYNCED_MODS_DIR"]}/mods`)).includes(modID)) {
                     return { error: `mod ${modID} not found!` }
                 }
+                modID ??= "";
 
                 let proc = Bun.spawn([
                     "rg",
@@ -71,8 +50,12 @@ let server = Bun.serve({
                 let premature = false;
                 let summary = null;
 
+                let reader = readline.createInterface({
+                    input: stream.Readable.from(proc.stdout)
+                });
+
                 try {
-                    for await (let line of readLines(proc.stdout)) {
+                    for await (let line of reader) {
                         if (line.trim() == "\n") continue;
                         let json = JSON.parse(line);
 
@@ -82,7 +65,7 @@ let server = Bun.serve({
                         }
 
                         if (json.type == "begin") {
-                            results.push([json]);
+                            results.push([ json ]);
                             continue;
                         }
 
@@ -108,6 +91,7 @@ let server = Bun.serve({
                         }
                     }
                 } catch(err) {
+                    // process timed out
                     premature = true;
                 } finally {
                     proc.kill();
