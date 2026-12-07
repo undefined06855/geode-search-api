@@ -19,7 +19,7 @@ Searches mods for a certain query (obviously).
 
 URL parameters are as follows:
 | Option | Default | Description | ripgrep Flag Name
-| -----: | ------ | :----- | -----: |
+| :-----: | :-----: | :-----: | :-----: |
 | `regex` | `true` | Whether the search should use regex | `(nothing)` or `--fixed-strings` |
 | `caseInsensitive` | `false` | Whether the search should be case-insensitive | `--ignore-case` or `--case-sensitive` |
 | `mod` | `(nothing)` | Filter by a certain mod ID | (adds this to the path of the searched directory) |
