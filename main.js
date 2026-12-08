@@ -37,6 +37,11 @@ class Result {
     }
 };
 
+const headers = {
+    "Content-Type": "application/json",
+    "Access-Control-Allow-Origin": "*"
+}
+
 let server = Bun.serve({
     routes: {
         "/api/mod/:id": async req => {
@@ -52,7 +57,7 @@ let server = Bun.serve({
                     ...await file.json(),
                     ...await ext.json()
                 };
-            })()), { headers: { "Content-Type": "application/json" } });
+            })()), { headers });
         },
 
         "/api/search/:query": async req => {
@@ -153,7 +158,7 @@ let server = Bun.serve({
                     exitCode: await proc.exited,
                     stderr: await proc.stderr.text()
                 };
-            })()), { headers: { "Content-Type": "application/json" } });
+            })()), { headers });
         },
     },
 
