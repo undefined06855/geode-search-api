@@ -64,6 +64,7 @@ let server = Bun.serve({
             return new Response(JSON.stringify(await (async () => {
                 let url = new URL(req.url);
                 let regex = url.searchParams.get("regex") == "true";
+                let matchWords = url.searchParams.get("matchWords") == "true";
                 let caseSensitive = url.searchParams.get("caseSensitive") == "true";
                 let glob = url.searchParams.get("glob") ?? "*.*";
 
@@ -85,6 +86,7 @@ let server = Bun.serve({
                     "--glob", glob,
                     caseSensitive ? "--case-sensitive" : "--ignore-case",
                     ...(regex ? [] : ["--fixed-strings"]),
+                    ...(matchWords ? ["--word-regexp"] : []),
                     "-e", req.params.query,
                     "--",
                     `${process.env["SYNCED_MODS_DIR"]}/mods/${modID}`

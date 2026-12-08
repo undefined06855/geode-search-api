@@ -21,6 +21,7 @@ URL parameters are as follows:
 | Option | Default | Description | ripgrep Flag Name
 | :-----: | :-----: | :-----: | :-----: |
 | `regex` | `false` | Whether the search should use regex | `(nothing)` or `--fixed-strings` |
+| `matchWords` | `false` | Whether the search should match whole words | `--word-regexp` or `(nothing)` |
 | `caseSensitive` | `false` | Whether the search should be case-sensitive | `--case-sensitive` or `--ignore-case` |
 | `mod` | `(nothing)` | Filter by a certain mod ID | (adds this to the path of the searched directory) |
 | `glob` | `*.*` | Filter by a file glob (e.g. `*.cpp`) | `--glob` |
