@@ -23,6 +23,7 @@ URL parameters are as follows:
 | `regex` | `true` | Whether the search should use regex | `(nothing)` or `--fixed-strings` |
 | `caseInsensitive` | `false` | Whether the search should be case-insensitive | `--ignore-case` or `--case-sensitive` |
 | `mod` | `(nothing)` | Filter by a certain mod ID | (adds this to the path of the searched directory) |
+| `glob` | `*.*` | Filter by a file glob (e.g. `*.cpp`) | `--glob` |
 
 ### GET `/api/mod/:id`
 Gets info about a certain mod. Unlike the index API, also returns index-staff specific info (for listed mods) such as the direct download link, as well as info about where the mod was downloaded from and the main branch.
