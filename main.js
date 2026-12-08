@@ -59,7 +59,7 @@ let server = Bun.serve({
             return new Response(JSON.stringify(await (async () => {
                 let url = new URL(req.url);
                 let regex = url.searchParams.get("regex") == "true";
-                let caseInsensitive = url.searchParams.get("caseInsensitive") == "true";
+                let caseSensitive = url.searchParams.get("caseSensitive") == "true";
                 let glob = url.searchParams.get("glob") ?? "*.*";
 
                 let modID = url.searchParams.get("mod");
@@ -78,7 +78,7 @@ let server = Bun.serve({
                     "--max-filesize", "1M",
                     "--threads", "2",
                     "--glob", glob,
-                    caseInsensitive ? "--ignore-case" : "--case-sensitive",
+                    caseSensitive ? "--case-sensitive" : "--ignore-case",
                     ...(regex ? [] : ["--fixed-strings"]),
                     "-e", req.params.query,
                     "--",

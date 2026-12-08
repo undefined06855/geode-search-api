@@ -20,8 +20,8 @@ Searches mods for a certain query (obviously).
 URL parameters are as follows:
 | Option | Default | Description | ripgrep Flag Name
 | :-----: | :-----: | :-----: | :-----: |
-| `regex` | `true` | Whether the search should use regex | `(nothing)` or `--fixed-strings` |
-| `caseInsensitive` | `false` | Whether the search should be case-insensitive | `--ignore-case` or `--case-sensitive` |
+| `regex` | `false` | Whether the search should use regex | `(nothing)` or `--fixed-strings` |
+| `caseSensitive` | `false` | Whether the search should be case-sensitive | `--case-sensitive` or `--ignore-case` |
 | `mod` | `(nothing)` | Filter by a certain mod ID | (adds this to the path of the searched directory) |
 | `glob` | `*.*` | Filter by a file glob (e.g. `*.cpp`) | `--glob` |
 
