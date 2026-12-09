@@ -95,7 +95,7 @@ let server = Bun.serve({
                     stderr: "pipe",
 
                     // quit on either request cancel or 6s (til abortsignal.any)
-                    signal: AbortSignal.any([ req.signal, AbortSignal.timeout(6000) ])
+                    signal: AbortSignal.any([ req.signal, AbortSignal.timeout(2500) ])
                 });
 
                 /** @type {Array<Result>} */
@@ -133,7 +133,7 @@ let server = Bun.serve({
                         }
 
                         if (json.type == "end") {
-                            if (results.length > 30) {
+                            if (results.length > 100) {
                                 premature = true;
                                 break;
                             }
