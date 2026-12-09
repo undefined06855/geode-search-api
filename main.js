@@ -8,32 +8,41 @@ class Result {
      */
     constructor(data) {
         this.path = data.path.text;
-        this.lineStart = 0;
 
         /** @type {Array<{ line: number, start: number, end: number, text: string }>} */
         this.matches = [];
 
-        this.lines = "";
+        /** @type {Array<{ line: string, start: number }>} */
+        this.lines = [];
     }
 
     /**
      * @param {any} data
      */
     addMatch(data) {
-        this.matches.push({
-            line: data.line_number,
-            start: data.submatches[0].start,
-            end: data.submatches[0].end,
-            text: data.submatches[0].match.text
-        });
+        for (let submatch of data.submatches) {
+            this.matches.push({
+                line: data.line_number,
+                start: submatch.start,
+                end: submatch.end,
+                text: submatch.match.text
+            });
+        }
     }
 
     /**
      * @param {any} data
      */
     addLine(data) {
-        if (this.lineStart == 0) this.lineStart = data.line_number;
-        this.lines += data.lines.text;
+        let prevBlock = this.lines.at(-1);
+        if (!prevBlock || prevBlock.line.split("\n").length + prevBlock.start - 1!= data.line_number) {
+            this.lines.push({
+                start: data.line_number,
+                line: data.lines.text,
+            });
+        } else {
+            prevBlock.line += data.lines.text;
+        }
     }
 };
 
@@ -94,7 +103,7 @@ let server = Bun.serve({
                     stdout: "pipe",
                     stderr: "pipe",
 
-                    // quit on either request cancel or 6s (til abortsignal.any)
+                    // quit on either request cancel or 2.5s (til abortsignal.any)
                     signal: AbortSignal.any([ req.signal, AbortSignal.timeout(2500) ])
                 });
 
@@ -122,14 +131,10 @@ let server = Bun.serve({
                             continue;
                         }
 
-                        if (json.type == "context") {
-                            results[results.length - 1]?.addLine(json.data);
+                        if (json.type == "context" || json.type == "match") {
+                            if (json.data?.submatches?.length > 0) results.at(-1)?.addMatch(json.data);
+                            results.at(-1)?.addLine(json.data);
                             continue;
-                        }
-
-                        if (json.type == "match") {
-                            results[results.length - 1]?.addMatch(json.data);
-                            results[results.length - 1]?.addLine(json.data);
                         }
 
                         if (json.type == "end") {
