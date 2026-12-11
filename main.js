@@ -155,7 +155,7 @@ let server = Bun.serve({
                         }
 
                         if (json.type == "end") {
-                            if (results.length >= 300) {
+                            if (results.length >= 500) {
                                 premature = true;
                                 break;
                             }
