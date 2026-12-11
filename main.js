@@ -23,8 +23,8 @@ class Result {
         for (let submatch of data.submatches) {
             this.matches.push({
                 line: data.line_number,
-                start: submatch.start,
-                end: submatch.end,
+                start: this.convertOffset(submatch.start, data.lines.text),
+                end: this.convertOffset(submatch.end, data.lines.text),
                 text: submatch.match.text
             });
         }
@@ -43,6 +43,23 @@ class Result {
         } else {
             prevBlock.line += data.lines.text;
         }
+    }
+
+    /**
+     * converts a byte offset to utf8 character offset
+     * @param {number} offset
+     * @param {string} string
+     */
+    convertOffset(offset, string) {
+        let bytes = 0;
+        let i = 0;
+        while (i < string.length && bytes < offset) {
+            const cp = /** @type {number} */ (string.codePointAt(i));
+            bytes += cp < 0x80 ? 1 : cp < 0x800 ? 2 : cp < 0x10000 ? 3 : 4;
+            i += cp > 0xFFFF ? 2 : 1;
+        }
+
+        return i;
     }
 };
 
@@ -103,8 +120,8 @@ let server = Bun.serve({
                     stdout: "pipe",
                     stderr: "pipe",
 
-                    // quit on either request cancel or 2.5s (til abortsignal.any)
-                    signal: AbortSignal.any([ req.signal, AbortSignal.timeout(2500) ])
+                    // quit on either request cancel or 3s (til abortsignal.any)
+                    signal: AbortSignal.any([ req.signal, AbortSignal.timeout(3000) ])
                 });
 
                 /** @type {Array<Result>} */
@@ -138,7 +155,7 @@ let server = Bun.serve({
                         }
 
                         if (json.type == "end") {
-                            if (results.length > 100) {
+                            if (results.length >= 300) {
                                 premature = true;
                                 break;
                             }
