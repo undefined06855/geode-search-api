@@ -100,6 +100,7 @@ let server = Bun.serve({
                 }
                 modID ??= "";
 
+                // note: adding --multiline breaks things
                 let proc = Bun.spawn([
                     "rg",
                     "--json",
@@ -109,7 +110,6 @@ let server = Bun.serve({
                     "--max-count", "20",
                     "--max-filesize", "1M",
                     "--threads", "2",
-                    "--multiline",
                     "--glob", glob,
                     caseSensitive ? "--case-sensitive" : "--ignore-case",
                     ...(regex ? [] : ["--fixed-strings"]),
