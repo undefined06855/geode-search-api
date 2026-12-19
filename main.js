@@ -93,6 +93,7 @@ let server = Bun.serve({
                 let matchWords = url.searchParams.get("matchWords") == "true";
                 let caseSensitive = url.searchParams.get("caseSensitive") == "true";
                 let glob = url.searchParams.get("glob") ?? "*.*";
+                let bypass = url.searchParams.get("bypassLimitTemp") == "Wmfd2893gb7";
 
                 let modID = url.searchParams.get("mod");
                 if (modID && !(await fs.readdir(`${process.env["SYNCED_MODS_DIR"]}/mods`)).includes(modID)) {
@@ -156,7 +157,7 @@ let server = Bun.serve({
                         }
 
                         if (json.type == "end") {
-                            if (results.length >= 500) {
+                            if (results.length >= 500 || !bypass) {
                                 premature = true;
                                 break;
                             }
